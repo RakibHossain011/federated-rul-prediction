@@ -46,7 +46,7 @@ federated-rul-prediction/
 
 ### 1. Clone the repo
 ```bash
-git clone https://github.com/<your-username>/federated-rul-prediction.git
+git clone https://github.com/RakibHossain011/federated-rul-prediction.git
 cd federated-rul-prediction
 ```
 
