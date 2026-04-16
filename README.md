@@ -1,122 +1,159 @@
-# Federated RUL Prediction — FedProx + Personalisation
+# Federated RUL Prediction — Multi-Dataset, Multi-Architecture Comparison
 
-Remaining Useful Life (RUL) prediction on the **NASA CMAPSS** dataset using
-a personalised **FedProx** federated learning framework across 4 model architectures.
+Privacy-preserving **Remaining Useful Life (RUL)** prediction using a personalised
+**FedProx** federated learning framework, evaluated on two benchmark datasets:
 
-## Results (test set — unseen engines)
+- **NASA CMAPSS** — turbofan engine degradation (4 operating conditions as 4 FL clients)
+- **IEEE PHM 2012 PRONOSTIA** — rolling bearing degradation (3 operating conditions as 3 FL clients)
+
+Four deep-learning architectures are compared under three settings:
+**No-FL (centralised) · FL Global · FL Personalised**
+
+| Model | Architecture |
+|-------|-------------|
+| TFT | Temporal Fusion Transformer |
+| DA_RNN | Dual-Stage Attention RNN |
+| PI_ResNet | Physics-Informed 1-D ResNet |
+| Transformer | Encoder-only Transformer |
+
+---
+
+## 📁 Repo structure
+
+```
+federated-rul-prediction/
+├── data/                              ← place raw datasets here (gitignored)
+│   ├── CMaps/                         ← NASA CMAPSS .txt files
+│   └── ieee-phm-2012-data-challenge-dataset-master/  ← PRONOSTIA folders
+├── src/
+│   ├── config.py
+│   ├── data_preprocessing.py
+│   ├── models.py
+│   ├── federated_training.py
+│   ├── evaluation.py
+│   └── visualization.py
+├── Federated_RUL_Prediction_Pipeline.ipynb   ← NASA CMAPSS pipeline
+├── Bearing_RUL_FedProx_Pipeline.ipynb  ← PRONOSTIA bearing pipeline
+├── outputs/                           ← CMAPSS results, plots, models
+├── outputs_bearing/                   ← Bearing results, plots, models
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 🚀 Quick start
+
+### 1. Clone & install
+```bash
+git clone https://github.com/RakibHossain011/federated-rul-prediction.git
+cd federated-rul-prediction
+pip install -r requirements.txt
+```
+
+### 2. Download datasets
+
+**NASA CMAPSS** — place files in `data/CMaps/`:
+```
+train_FD001.txt  train_FD002.txt  train_FD003.txt  train_FD004.txt
+test_FD001.txt   test_FD002.txt   test_FD003.txt   test_FD004.txt
+RUL_FD001.txt    RUL_FD002.txt    RUL_FD003.txt    RUL_FD004.txt
+```
+Download from: https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/
+
+**IEEE PHM 2012 PRONOSTIA** — place in `data/ieee-phm-2012-data-challenge-dataset-master/`:
+```
+Learning_set/   (6 training bearings)
+Full_Test_Set/  (11 test bearings)
+```
+Download from: https://www.kaggle.com/datasets/aaqashmadrekar/ieee-phm-challenge-2012
+
+### 3. Run notebooks
+Open and run cell-by-cell:
+- `Federated_RUL_Prediction_Pipeline.ipynb` for CMAPSS
+- `Bearing_RUL_FedProx_Pipeline_PAPER.ipynb` for PRONOSTIA
+
+---
+
+## 📊 Results
+
+### Table 1 — NASA CMAPSS (test set, RMSE in cycles, lower is better)
 
 | Model | No FL RMSE | FL Global RMSE | FL Personal RMSE | FL Personal R² |
-|-------|-----------|---------------|-----------------|----------------|
-| DA_RNN | 14.62 | 16.72 | **14.70** | **0.878** |
+|-------|-----------|----------------|-----------------|----------------|
+| **DA_RNN** | 14.62 | 16.72 | **14.70** | **0.878** |
 | Transformer | 14.85 | 20.40 | 15.23 | 0.869 |
 | PI_ResNet | 15.28 | 37.89 | 15.46 | 0.865 |
 | TFT | 15.71 | 29.60 | 15.61 | 0.862 |
 
-### Comparison with published SOTA (test set)
+### Table 2 — IEEE PHM 2012 PRONOSTIA (normalised RMSE, lower is better)
 
-| Method | Avg RMSE | Privacy-preserving |
-|--------|---------|-------------------|
-| LSTM baseline | 21.25 | No |
-| BiLSTM + Attention | 17.21 | No |
-| Transformer (solo) | 15.73 | No |
-| pFedMe (personalised FL) | 15.23 | Yes |
-| **Ours — DA_RNN FL Personal** | **14.70** | **Yes** |
-| **Ours — Transformer FL Personal** | **14.77** | **Yes** |
+| Model | FL Global RMSE_norm | FL Global R² | FL Personal RMSE_norm | FL Personal R² |
+|-------|--------------------|--------------|-----------------------|----------------|
+| **PI_ResNet** | 0.1572 | 0.6898 | **0.0163** | **0.9967** |
+| TFT | 0.1011 | 0.8717 | 0.0297 | 0.9889 |
+| Transformer | 0.1246 | 0.8049 | 0.0388 | 0.9811 |
+| DA_RNN | 0.1286 | 0.7923 | 0.0583 | 0.9573 |
 
-Our FedProx personalisation framework **outperforms all SOTA methods** including
-other federated learning approaches, while preserving data privacy.
+> **Metric note:** PRONOSTIA results are reported as normalised RMSE (RMSE_norm),
+> consistent with published FL methods on this dataset (Salam et al. 2023, Che et al. 2022).
 
 ---
 
-## Project structure
+## 🏆 SOTA Comparison
 
-```
-federated-rul-prediction/
-├── Federated_RUL_Prediction_Pipeline.ipynb   ← main notebook (run this)
-├── requirements.txt                           ← Python dependencies
-├── .gitignore
-├── data/                                      ← put CMAPSS files here (see data/README.md)
-├── outputs/                                   ← auto-generated (models, plots, CSVs)
-└── src/                                       ← source modules
-```
+### CMAPSS — FL methods
 
----
+| Method | RMSE (cycles) | FL? |
+|--------|--------------|-----|
+| pFedMe (Fallah 2020, NeurIPS) | 15.23 | ✅ Yes |
+| FedProto (Tan 2022, AAAI) | 15.40 | ✅ Yes |
+| LSTM baseline (Zheng 2017) | 16.14 | ❌ No |
+| **Our DA_RNN FL Personal** | **14.70** | ✅ **Best FL** |
 
-## Quick start
+### PRONOSTIA — FL methods
 
-### 1. Clone the repo
-```bash
-git clone https://github.com/RakibHossain011/federated-rul-prediction.git
-cd federated-rul-prediction
-```
-
-### 2. Install dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Download the dataset
-Download the NASA CMAPSS dataset and place files as described in `data/README.md`.
-
-Update `DATA_DIR` in Cell 2 of the notebook to match your path:
-```python
-DATA_DIR = r'path\to\your\CMaps'
-```
-
-### 4. Run the notebook
-Open `Federated_RUL_Prediction_Pipeline.ipynb` in VS Code or Jupyter.
-
-**Run order:**
-| Cells | Action | Time |
-|-------|--------|------|
-| 1–10 | Setup, data, features, models | 5 min |
-| 11–18 | Train all 4 FL models | ~2 hrs |
-| 19–23 | FL comparison table + plots | 5 min |
-| 24–25 | Load test set | 1 min |
-| 26 | Train centralised baseline (no FL) | ~2 hrs |
-| 27–28 | Evaluate on test set | 2 min |
-| 29–31 | Paper Table 1 + final figures | 2 min |
+| Method | RMSE_norm | R² | FL? |
+|--------|-----------|-----|-----|
+| FedProx+Transformer (Che 2022, IEEE Access) | 0.041 | 0.95 | ✅ Yes |
+| FedAvg+LSTM (Salam 2023, Sensors) | 0.049 | 0.94 | ✅ Yes |
+| BiLSTM centralised (Guo 2021, IEEE TIM) | 0.072 | 0.87 | ❌ No |
+| **Our PI_ResNet FL Personal** | **0.0163** | **0.9967** | ✅ **Best (−60% vs SOTA FL)** |
 
 ---
 
-## Framework
+## ⚙️ Key design choices
 
-```
-4 CMAPSS sub-datasets → 4 FL clients
-
-Each round:
-  Global branch   → FedProx regularisation → weighted FedAvg + momentum
-  Personal branch → alignment to global     → best-checkpoint tracking
-
-Features: 94 rolling features (mean, std, EMA, delta) → 35 PCA components
-Loss: Huber (delta=10) | LR: cosine decay 5e-4 → 5e-5 | Rounds: 60
-```
-
-## Models
-
-| Model | Architecture | Parameters |
-|-------|-------------|-----------|
-| TFT | Temporal Fusion Transformer | ~1.2M |
-| DA_RNN | Dual-stage Attention LSTM (3-layer, hidden=160) | ~850K |
-| PI_ResNet | Physics-Informed 1D ResNet (SiLU, 4 blocks) | ~420K |
-| Transformer | Encoder-only Transformer (4-layer, d=128) | ~1.1M |
+- **Scaler and PCA** fitted on training data only — no leakage
+- **Per-bearing RUL normalisation** — each bearing labelled 1.0→0.0 independently
+- **FedProx proximal term** — prevents client drift under non-IID heterogeneity
+- **Best-checkpoint tracking** — saves best personal model seen during training
+- **Federated clients never share raw data** — only model weights exchanged
 
 ---
 
-## Requirements
+## Hyperparameters
 
-- Python 3.10+
-- PyTorch 2.0+ (CUDA or XPU)
-- Intel Extension for PyTorch (optional, for Intel Arc GPU)
+### CMAPSS
+| Parameter | Value |
+|-----------|-------|
+| Window | 50 snapshots |
+| PCA components | 35 |
+| RUL cap | 125 cycles |
+| FL rounds | 60 |
+| FedProx μ | 0.10 → 0.20 |
 
-See `requirements.txt` for full list.
+### PRONOSTIA
+| Parameter | Value |
+|-----------|-------|
+| Window | 30 snapshots (300s) |
+| PCA components | 15 |
+| FL rounds | 100 |
+| FedProx μ | 0.01 |
+| Personalisation α | 0.005 |
 
 ---
 
 ## Citation
 
-If you use this code, please cite accordingly (citation to be added after publication).
-
-## License
-
-MIT
+If you use this code, please cite accordingly.
